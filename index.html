@@ -118,7 +118,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const enemy=s=>s==='bot'?'top':'bot';
 
-let G=null, myDeck=null, last=0;
+let G=null, myDeck=[], last=0; // <-- ФИКС: myDeck теперь массив
 
 // ---------- экраны ----------
 function showDeck(){document.getElementById('menu').classList.remove('active');document.getElementById('deck').classList.add('active');}
@@ -151,8 +151,8 @@ function newTower(kind,owner,x,y){
   const t={towerType:true,kind,owner,x,y,r:st.r,hp:st.hp,maxhp:st.hp,dps:st.dps,range:st.range,hitSpeed:st.hitSpeed,cool:0,active:kind!=='king',dead:false};
   const el=document.createElement('div');
   el.className='ent tower t'+owner;
-  el.style.width=(st.r*2/W*100)+'cqw';el.style.height=(st.r*2/H*(H/W)*100/ (H/W) /H*100)+'%';
-  el.style.width=(st.r*2/W*100)+'%';el.style.height=(st.r*2/H*100)+'%';
+  el.style.width=(st.r*2/W*100)+'%';
+  el.style.height=(st.r*2/H*100)+'%';
   el.textContent=kind==='king'?'👑':'🏯';
   t.el=el;document.getElementById('arena').appendChild(el);
   G.towers.push(t);
@@ -337,8 +337,8 @@ function endGame(winner){
 // ---------- клик по арене ----------
 const arena=document.getElementById('arena');
 arena.addEventListener('pointerdown',ev=>{
-  if(!G||G.phase!=='end'&&!G)return;
-  if(!G||G.sel<0)return;
+  if(!G||G.phase==='end')return; // <-- ФИКС: было G.phase!=='end'&&!G
+  if(G.sel<0)return;
   const r=arena.getBoundingClientRect();
   const x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;
   playCard(G.p,G.sel,x,y);
@@ -351,7 +351,7 @@ function loop(now){
   if(G.phase==='play'){
     const rate=(G.time<=60&&!G.overtime)?2:1;
     G.p.elixir=Math.min(10,G.p.elixir+dt/2.8*rate);
-    G.e.elixir=Math.min(10,G.e.elixir+dt/2.8*rate);
+    G.e.elixir=Math.min(10,G.p.elixir+dt/2.8*rate);
     G.units.forEach(u=>{if(u.hp>0)updateUnit(u,dt);});
     G.towers.forEach(t=>updateTower(t,dt));
     G.units=G.units.filter(u=>{if(u.hp<=0){u.el.remove();return false;}return true;});
