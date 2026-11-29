@@ -1,134 +1,397 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <title>GOLDA MOBILE (демо)</title>
-    <style>
-        body { margin: 0; padding: 0; overflow: hidden; background: #111; color: #fff; font-family: Arial, sans-serif; }
-        #gameCanvas { display: block; }
-        #ui { position: absolute; top: 10px; left: 10px; z-index: 10; }
-        button { padding: 8px 16px; margin: 5px; background: #333; color: white; border: none; cursor: pointer; }
-        button:hover { background: #555; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Клон Рояль</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#1c2436;color:#fff;font-family:'Segoe UI',Arial,sans-serif;height:100dvh;display:flex;justify-content:center;overflow:hidden;user-select:none;touch-action:manipulation}
+.screen{display:none;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;padding:16px;text-align:center}
+.screen.active{display:flex}
+h1{font-size:clamp(30px,9vw,52px);margin-bottom:8px;text-shadow:0 3px 0 rgba(0,0,0,.5)}
+h2{font-size:24px;margin-bottom:10px}
+.sub{color:#9fb4d8;margin-bottom:20px;max-width:420px}
+.btn{background:linear-gradient(#ffd54a,#ffab00);color:#5a3a00;border:none;border-bottom:4px solid #b37400;padding:13px 30px;font-size:19px;font-weight:bold;border-radius:12px;cursor:pointer;margin:5px}
+.btn:active{transform:translateY(2px);border-bottom-width:2px}
+.btn.sec{background:#39496b;color:#cfe0ff;border-bottom-color:#232f4c}
+.btn:disabled{filter:grayscale(.8);opacity:.45}
+#pool{display:grid;grid-template-columns:repeat(4,minmax(64px,84px));gap:8px;justify-content:center;margin:10px 0 12px}
+.pick{background:#2c3a57;border:3px solid #46557a;border-radius:10px;padding:5px 2px;cursor:pointer;transition:.12s}
+.pick .e{font-size:26px}.pick .n{font-size:11px;margin-top:1px}.pick .c{font-size:11px;color:#f9a8d4;font-weight:bold}
+.pick.sel{border-color:#ffd54a;background:#3d4f78;transform:scale(1.07)}
+#game{display:none;flex-direction:column;align-items:center;width:100%;height:100%}
+#hud{display:flex;gap:12px;align-items:center;padding:5px 10px;width:min(96vw,520px);justify-content:space-between;font-weight:bold}
+#time{font-size:20px;color:#ffd54a}
+#arena{position:relative;container-type:size;width:min(96vw,calc((100dvh - 172px)*.5625));aspect-ratio:9/16;border:2px solid #152238;border-radius:8px;overflow:hidden;background:#3f9142;cursor:crosshair}
+.zoneB{position:absolute;left:0;right:0;top:50%;bottom:0;background:rgba(40,90,220,.10)}
+.zoneT{position:absolute;left:0;right:0;top:0;bottom:50%;background:rgba(220,60,60,.10)}
+.river{position:absolute;left:0;right:0;top:48.4%;height:3.2%;background:#2f6fd0}
+.bridge{position:absolute;top:47.4%;width:12%;height:5.2%;background:#c8915a;border:1px solid #8a5c2b}
+.depl{position:absolute;left:0;right:0;top:50%;bottom:0;border:2px dashed rgba(255,255,255,.35);display:none}
+.ent{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.5);z-index:2}
+.unit{font-size:2.2cqw;line-height:1}
+.bot{background:#3f8efc;border:2px solid #1a4fa8}.top{background:#fc5a54;border:2px solid #a81f1a}
+.hp{position:absolute;top:-14%;left:-8%;width:116%;height:2.4cqw;background:#222;border-radius:3px;overflow:hidden}
+.hp i{display:block;height:100%;border-radius:3px}
+.unit .hp i{background:#6fe36f}.tbot .hp i{background:#6fe36f}.ttop .hp i{background:#ff8a8a}
+.tower{font-size:4.6cqw;border-radius:12%;z-index:1}
+.tbot{background:#7a5c2e;border:2px solid #4a3616}.ttop{background:#7a5c2e;border:2px solid #4a3616}
+.tower.dead{opacity:0}
+.fx{position:absolute;transform:translate(-50%,-50%);border:3px solid #ff7043;border-radius:50%;background:rgba(255,112,67,.25);z-index:3;pointer-events:none}
+#bottom{width:min(96vw,520px);padding:4px 6px 8px}
+#elixir{display:flex;gap:3px;height:16px;margin-bottom:6px}
+#elixir div{flex:1;background:#2c3a57;border-radius:3px;overflow:hidden;position:relative}
+#elixir div i{position:absolute;inset:0;background:#e040fb;transform-origin:left}
+#hand{display:flex;gap:8px}
+.hcard{flex:1;background:#2c3a57;border:3px solid #46557a;border-radius:10px;padding:4px 2px;text-align:center;cursor:pointer;position:relative}
+.hcard .e{font-size:24px}.hcard .n{font-size:10px}.hcard .c{font-size:12px;color:#f9a8d4;font-weight:bold}
+.hcard.sel{border-color:#ffd54a;background:#3d4f78;transform:scale(1.05)}
+.hcard.poor{opacity:.45}
+#crownP,#crownE{font-size:18px}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:bold;color:#fff;text-shadow:0 2px 4px #000;background:rgba(0,0,0,.35);z-index:9;display:none}
+</style>
 </head>
 <body>
-    <canvas id="gameCanvas"></canvas>
-    <div id="ui">
-        <div>Здоровье: <span id="health">100</span></div>
-        <div>Патроны: <span id="ammo">30</span> / <span id="reserve">90</span></div>
-        <button onclick="restartGame()">Начать заново</button>
-    </div>
 
-    <script>
-        // Получаем canvas и контекст для рисования
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+<div id="menu" class="screen active">
+  <h1>⚔️ Клон Рояль ⚔️</h1>
+  <p class="sub">Собери колоду из 8 бойцов, копи эликсир, выкладывай их на своей половине арены и сноси башни врага. Сломал королевскую башню — победа!</p>
+  <button class="btn" onclick="showDeck()">Собрать колоду</button>
+</div>
 
-        // Игровые переменные
-        let player = { x: 5, y: 5, angle: 0, health: 100, ammo: 30, reserve: 90 };
-        let enemies = [{ x: 15, y: 15, health: 20 }];
-        let keys = {};
-        let gameRunning = true;
+<div id="deck" class="screen">
+  <h2>Собери колоду</h2>
+  <p class="sub">Выбрано: <b id="cnt">0 / 8</b></p>
+  <div id="pool"></div>
+  <div>
+    <button class="btn sec" onclick="randomDeck()">Случайная колода</button>
+    <button class="btn" id="fight" onclick="startGame()" disabled>В БОЙ!</button>
+  </div>
+</div>
 
-        // Обработка нажатий клавиш
-        window.addEventListener('keydown', e => keys[e.key] = true);
-        window.addEventListener('keyup', e => keys[e.key] = false);
+<div id="game">
+  <div id="hud">
+    <span id="crownE">👑 0</span>
+    <span id="time">3:00</span>
+    <span id="crownP">👑 0</span>
+  </div>
+  <div id="arena">
+    <div class="zoneT"></div><div class="zoneB"></div>
+    <div class="river"></div>
+    <div class="bridge" style="left:14%"></div>
+    <div class="bridge" style="left:74%"></div>
+    <div class="depl" id="depl"></div>
+    <div id="msg"></div>
+  </div>
+  <div id="bottom">
+    <div id="elixir"></div>
+    <div id="hand"></div>
+  </div>
+</div>
 
-        // Основной игровой цикл
-        function gameLoop() {
-            if (!gameRunning) return;
-            update();
-            draw();
-            requestAnimationFrame(gameLoop);
-        }
+<div id="result" class="screen">
+  <h2 id="rTitle"></h2>
+  <p class="sub" id="rText"></p>
+  <button class="btn" onclick="location.reload()">Играть снова</button>
+</div>
 
-        // Обновление состояния игры
-        function update() {
-            // Движение игрока (WASD)
-            if (keys['w']) { player.x += Math.cos(player.angle) * 0.1; player.y += Math.sin(player.angle) * 0.1; }
-            if (keys['s']) { player.x -= Math.cos(player.angle) * 0.1; player.y -= Math.sin(player.angle) * 0.1; }
-            if (keys['a']) { player.x += Math.sin(player.angle) * 0.1; player.y -= Math.cos(player.angle) * 0.1; }
-            if (keys['d']) { player.x -= Math.sin(player.angle) * 0.1; player.y += Math.cos(player.angle) * 0.1; }
+<script>
+// ---------- данные ----------
+const W=18,H=32,RIVER=16,BRIDGES=[3.5,14.5];
+const POOL=[
+ {id:'knight',  name:'Рыцарь',    emoji:'🛡️',cost:3,hp:700, dps:80, speed:1.3,range:.8, hitSpeed:1.1,count:1,r:.45,targets:'any'},
+ {id:'giant',   name:'Гигант',    emoji:'🗿',cost:5,hp:2000,dps:70, speed:.8, range:.9, hitSpeed:1.5,count:1,r:.6, targets:'buildings'},
+ {id:'wizard',  name:'Маг',       emoji:'🧙',cost:5,hp:360, dps:90, speed:1.1,range:5,  hitSpeed:1.4,count:1,r:.4, splash:1.5,targets:'any'},
+ {id:'dragon',  name:'Дракончик', emoji:'🐲',cost:4,hp:480, dps:60, speed:1.4,range:3,  hitSpeed:1.6,count:1,r:.45,splash:1.2,targets:'any'},
+ {id:'hog',     name:'Хог-рейдер',emoji:'🐗',cost:4,hp:900, dps:130,speed:2.2,range:.8, hitSpeed:1.5,count:1,r:.45,targets:'buildings'},
+ {id:'mpekka',  name:'Мини-ПЕККА',emoji:'🤖',cost:4,hp:650, dps:210,speed:1.8,range:.8, hitSpeed:1.8,count:1,r:.45,targets:'any'},
+ {id:'skels',   name:'Скелеты',   emoji:'💀',cost:1,hp:45,  dps:40, speed:1.6,range:.6, hitSpeed:1.0,count:3,r:.28,targets:'any'},
+ {id:'goblins', name:'Гоблины',   emoji:'👺',cost:2,hp:110, dps:60, speed:1.9,range:.6, hitSpeed:1.0,count:3,r:.28,targets:'any'},
+ {id:'musk',    name:'Мушкетёр',  emoji:'🔫',cost:4,hp:360, dps:100,speed:1.1,range:6,  hitSpeed:1.1,count:1,r:.4, targets:'any'},
+ {id:'valk',    name:'Валькирия', emoji:'🪓',cost:4,hp:900, dps:120,speed:1.4,range:1.0,hitSpeed:1.5,count:1,r:.5, splash:1.4,targets:'any'},
+ {id:'fireball',name:'Огненный шар',emoji:'☄️',cost:4,spell:true,dmg:500,radius:2.5},
+ {id:'arrows',  name:'Стрелы',    emoji:'🏹',cost:2,spell:true,dmg:250,radius:3.5},
+];
+const CARD=id=>POOL.find(c=>c.id===id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const enemy=s=>s==='bot'?'top':'bot';
 
-            // Поворот (мышь/стрелки)
-            player.angle += (keys['ArrowLeft'] ? -0.05 : 0) + (keys['ArrowRight'] ? 0.05 : 0);
+let G=null, myDeck=null, last=0;
 
-            // Стрельба (пробел)
-            if (keys[' '] && player.ammo > 0) {
-                player.ammo--;
-                // Простая логика попадания по врагу
-                enemies.forEach(enemy => {
-                    const dist = Math.sqrt((enemy.x - player.x)**2 + (enemy.y - player.y)**2);
-                    if (dist < 1) enemy.health -= 10;
-                });
-                keys[' '] = false; // Однократное нажатие
-            }
+// ---------- экраны ----------
+function showDeck(){document.getElementById('menu').classList.remove('active');document.getElementById('deck').classList.add('active');}
+function randomDeck(){
+  const sh=[...POOL].sort(()=>Math.random()-.5);
+  myDeck=sh.slice(0,8).map(c=>c.id); renderPick();
+}
+function renderPick(){
+  const el=document.getElementById('pool'); el.innerHTML='';
+  POOL.forEach(c=>{
+    const d=document.createElement('div');
+    d.className='pick'+(myDeck.includes(c.id)?' sel':'');
+    d.innerHTML=`<div class="e">${c.emoji}</div><div class="n">${c.name}</div><div class="c">${c.cost}💧</div>`;
+    d.onclick=()=>{toggleCard(c.id);renderPick();};
+    el.appendChild(d);
+  });
+  const n=myDeck.length;
+  document.getElementById('cnt').textContent=n+' / 8';
+  document.getElementById('fight').disabled=n!==8;
+}
+function toggleCard(id){
+  if(myDeck.includes(id))myDeck=myDeck.filter(x=>x!==id);
+  else if(myDeck.length<8)myDeck.push(id);
+}
+renderPick();
 
-            // Перезарядка (R)
-            if (keys['r'] && player.reserve > 0) {
-                const reload = Math.min(30 - player.ammo, player.reserve);
-                player.ammo += reload;
-                player.reserve -= reload;
-                keys['r'] = false;
-            }
+// ---------- старт боя ----------
+function newTower(kind,owner,x,y){
+  const st=kind==='king'?{hp:2400,dps:100,range:7,hitSpeed:1,r:1.3}:{hp:1400,dps:90,range:7,hitSpeed:.8,r:1.0};
+  const t={towerType:true,kind,owner,x,y,r:st.r,hp:st.hp,maxhp:st.hp,dps:st.dps,range:st.range,hitSpeed:st.hitSpeed,cool:0,active:kind!=='king',dead:false};
+  const el=document.createElement('div');
+  el.className='ent tower t'+owner;
+  el.style.width=(st.r*2/W*100)+'cqw';el.style.height=(st.r*2/H*(H/W)*100/ (H/W) /H*100)+'%';
+  el.style.width=(st.r*2/W*100)+'%';el.style.height=(st.r*2/H*100)+'%';
+  el.textContent=kind==='king'?'👑':'🏯';
+  t.el=el;document.getElementById('arena').appendChild(el);
+  G.towers.push(t);
+}
+function startGame(){
+  const shuffled=[...POOL].sort(()=>Math.random()-.5);
+  const aiDeck=shuffled.slice(0,8).map(c=>c.id);
+  G={
+    time:180,overtime:false,phase:'play',units:[],fx:[],
+    p:{side:'bot',elixir:5,deck:[...myDeck],hand:myDeck.slice(0,4),queue:myDeck.slice(4),crowns:0},
+    e:{side:'top',elixir:5,deck:[...aiDeck],hand:aiDeck.slice(0,4),queue:aiDeck.slice(4),crowns:0,aiTimer:1},
+    sel:-1
+  };
+  newTower('princess','bot',3.5,26.5);newTower('princess','bot',14.5,26.5);newTower('king','bot',9,29.3);
+  newTower('princess','top',3.5,5.5); newTower('princess','top',14.5,5.5); newTower('king','top',9,2.7);
+  document.getElementById('deck').classList.remove('active');
+  document.getElementById('game').style.display='flex';
+  buildHUD(); last=performance.now(); requestAnimationFrame(loop);
+}
 
-            // Удаление убитых врагов
-            enemies = enemies.filter(e => e.health > 0);
+// ---------- карты ----------
+function buildHUD(){
+  const el=document.getElementById('elixir');el.innerHTML='';
+  for(let i=0;i<10;i++){const d=document.createElement('div');d.innerHTML='<i></i>';el.appendChild(d);}
+  renderHand();
+}
+function renderHand(){
+  const h=document.getElementById('hand');h.innerHTML='';
+  G.p.hand.forEach((id,i)=>{
+    const c=CARD(id);
+    const d=document.createElement('div');
+    d.className='hcard'+(G.sel===i?' sel':'');
+    d.innerHTML=`<div class="e">${c.emoji}</div><div class="n">${c.name}</div><div class="c">${c.cost}💧</div>`;
+    d.onclick=()=>{G.sel=(G.sel===i?-1:i);renderHand();
+      document.getElementById('depl').style.display=(G.sel>=0&&!CARD(G.p.hand[G.sel]).spell)?'block':'none';};
+    h.appendChild(d);
+  });
+}
+function playCard(sideObj,idx,x,y){
+  const id=sideObj.hand[idx],c=CARD(id);
+  if(!c||sideObj.elixir<c.cost)return false;
+  x=clamp(x,.6,W-.6);
+  if(c.spell){y=clamp(y,.6,H-.6);}
+  else y=clamp(y,sideObj.side==='bot'?RIVER+.7:.6,sideObj.side==='bot'?H-.6:RIVER-.7);
+  sideObj.elixir-=c.cost;
+  if(c.spell)castSpell(sideObj.side,c,x,y);
+  else for(let i=0;i<c.count;i++){
+    const a=i*2*Math.PI/c.count,rr=c.count>1?.55:0;
+    spawnUnit(sideObj.side,c,x+Math.cos(a)*rr,y+Math.sin(a)*rr);
+  }
+  sideObj.hand.splice(idx,1);
+  sideObj.queue.push(id);
+  sideObj.hand.push(sideObj.queue.shift());
+  if(sideObj.side==='bot'){G.sel=-1;renderHand();document.getElementById('depl').style.display='none';}
+  return true;
+}
+function spawnUnit(owner,c,x,y){
+  const u={owner,c,x,y,hp:c.hp,maxhp:c.hp,cool:0,retimer:0,target:null};
+  const el=document.createElement('div');
+  el.className='ent unit '+owner;
+  el.style.width=(c.r*2/W*100)+'%';el.style.height=(c.r*2/H*100)+'%';
+  el.textContent=c.emoji;
+  const hp=document.createElement('div');hp.className='hp';hp.innerHTML='<i></i>';el.appendChild(hp);
+  u.el=el;document.getElementById('arena').appendChild(el);
+  G.units.push(u);
+}
+function castSpell(owner,c,x,y){
+  const fx=document.createElement('div');fx.className='fx';
+  fx.style.width=(c.radius*2/W*100)+'%';fx.style.height=(c.radius*2/H*100)+'%';
+  fx.style.left=(x/W*100)+'%';fx.style.top=(y/H*100)+'%';
+  document.getElementById('arena').appendChild(fx);
+  G.fx.push({el:fx,t:.45});
+  G.units.forEach(u=>{if(u.owner!==owner&&dist(u,{x,y})<=c.radius+u.r)dealDamage(u,c.dmg,owner);});
+  G.towers.forEach(t=>{if(!t.dead&&t.owner!==owner&&dist(t,{x,y})<=c.radius+t.r)dealDamage(t,c.dmg*.4,owner);});
+}
 
-            // Обновление UI
-            document.getElementById('health').textContent = player.health;
-            document.getElementById('ammo').textContent = player.ammo;
-            document.getElementById('reserve').textContent = player.reserve;
+// ---------- бой ----------
+function spawn(owner,c,x,y){spawnUnit(owner,c,x,y);}
+function acquire(u){
+  const foes=G.units.filter(v=>v.owner!==u.owner&&v.hp>0);
+  if(u.c.targets==='any'){
+    let best=null,bd=1e9;
+    foes.forEach(v=>{const d=dist(u,v);if(d<5.5&&d<bd){bd=d;best=v;}});
+    if(best){u.target=best;return;}
+  }
+  let best=null,bd=1e9;
+  G.towers.forEach(t=>{if(!t.dead&&t.owner!==u.owner){const d=dist(u,t);if(d<bd){bd=d;best=t;}}});
+  u.target=best;
+}
+function moveTowards(u,t,dt){
+  let tx=t.x,ty=t.y;
+  const cross=(u.y<RIVER)!==(ty<RIVER);
+  const onBridge=Math.abs(u.x-BRIDGES[0])<1.1||Math.abs(u.x-BRIDGES[1])<1.1;
+  if(cross&&!onBridge){
+    const bx=Math.abs(u.x-BRIDGES[0])<Math.abs(u.x-BRIDGES[1])?BRIDGES[0]:BRIDGES[1];
+    tx=bx;ty=RIVER+(u.y<RIVER?-.8:.8);
+  }
+  const dx=tx-u.x,dy=ty-u.y,len=Math.hypot(dx,dy)||1;
+  u.x+=dx/len*u.c.speed*dt;u.y+=dy/len*u.c.speed*dt;
+}
+function dealDamage(o,d,from){
+  if(o.towerType){
+    o.hp-=d;
+    if(o.kind==='king')o.active=true;
+    if(o.hp<=0&&!o.dead)towerDie(o,from);
+  } else o.hp-=d;
+}
+function towerDie(t,from){
+  t.dead=true;t.el.classList.add('dead');
+  G[from].crowns++;
+  G.towers.forEach(o=>{if(o.owner===t.owner&&o.kind==='king')o.active=true;});
+  const fx=document.createElement('div');fx.className='fx';
+  fx.style.width='22%';fx.style.height='12.5%';
+  fx.style.left=(t.x/W*100)+'%';fx.style.top=(t.y/H*100)+'%';
+  document.getElementById('arena').appendChild(fx);G.fx.push({el:fx,t:.5});
+  if(t.kind==='king')endGame(from);
+  else if(G.overtime)endGame(from);
+}
+function updateUnit(u,dt){
+  u.cool-=dt;u.retimer-=dt;
+  if(!u.target||u.target.hp<=0||(u.target.towerType&&u.target.dead)||u.retimer<=0){acquire(u);u.retimer=.4;}
+  const t=u.target;if(!t)return;
+  const d=dist(u,t)-(t.r||0),reach=u.c.range+u.c.r;
+  if(d>reach)moveTowards(u,t,dt);
+  else if(u.cool<=0){
+    u.cool=u.c.hitSpeed;
+    const dmg=u.c.dps*u.c.hitSpeed;
+    if(u.c.splash){
+      const victims=G.units.filter(v=>v.owner!==u.owner&&dist(v,t)<=u.c.splash+v.c.r);
+      victims.forEach(v=>dealDamage(v,dmg,u.owner));
+      if(t.towerType)dealDamage(t,dmg,u.owner);
+    } else dealDamage(t,dmg,u.owner);
+  }
+}
+function updateTower(t,dt){
+  if(t.dead)return;
+  t.cool-=dt;
+  if(t.kind==='king'&&!t.active)return;
+  let best=null,bd=1e9;
+  G.units.forEach(u=>{if(u.owner!==t.owner){const d=dist(u,t)-u.r;if(d<=t.range&&d<bd){bd=d;best=u;}}});
+  if(best&&t.cool<=0){t.cool=t.hitSpeed;dealDamage(best,t.dps*t.hitSpeed,t.owner);}
+}
+function aiUpdate(dt){
+  const e=G.e;e.aiTimer-=dt;
+  if(e.aiTimer>0)return;
+  e.aiTimer=.5+Math.random()*.7;
+  const opts=e.hand.map((id,i)=>({c:CARD(id),i})).filter(o=>o.c.cost<=e.elixir);
+  if(!opts.length)return;
+  const threat=G.units.filter(u=>u.owner==='bot'&&u.y<19);
+  let pick=null,x,y;
+  if(threat.length){
+    const t=threat[0];
+    const def=opts.filter(o=>!o.c.spell);
+    if(def.length){
+      pick=def[Math.floor(Math.random()*def.length)];
+      x=clamp(t.x,2,16);y=clamp(t.y-3,1.5,14.5);
+    }
+  }
+  if(!pick&&(e.elixir>=7||(e.elixir>=4&&Math.random()<.5))){
+    pick=opts[Math.floor(Math.random()*opts.length)];
+    x=2+Math.random()*14;y=2+Math.random()*11;
+    if(pick.c.targets==='buildings'){x=Math.random()<.5?3.5:14.5;y=3.5+Math.random()*4;}
+  }
+  if(pick)playCard(e,pick.i,x,y);
+}
 
-            // Конец игры
-            if (player.health <= 0 || enemies.length === 0) {
-                gameRunning = false;
-                alert(enemies.length === 0 ? "Победа!" : "Игра окончена!");
-            }
-        }
+// ---------- конец игры ----------
+function endGame(winner){
+  if(G.phase==='end')return;
+  G.phase='end';
+  document.getElementById('msg').style.display='flex';
+  document.getElementById('msg').textContent=winner==='bot'?'ПОБЕДА! 👑👑👑':winner==='top'?'ПОРАЖЕНИЕ…':'НИЧЬЯ';
+  setTimeout(()=>{
+    document.getElementById('game').style.display='none';
+    const p=G.p.crowns,e=G.e.crowns;
+    document.getElementById('rTitle').textContent=winner==='bot'?'🏆 Победа!':'💔 Поражение';
+    document.getElementById('rText').textContent=`Короны ${p} : ${e}. Хочешь ещё разок?`;
+    document.getElementById('result').classList.add('active');
+  },1600);
+}
 
-        // Отрисовка сцены
-        function draw() {
-            ctx.fillStyle = '#111';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+// ---------- клик по арене ----------
+const arena=document.getElementById('arena');
+arena.addEventListener('pointerdown',ev=>{
+  if(!G||G.phase!=='end'&&!G)return;
+  if(!G||G.sel<0)return;
+  const r=arena.getBoundingClientRect();
+  const x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;
+  playCard(G.p,G.sel,x,y);
+});
 
-            // Рисуем игрока (точка)
-            ctx.fillStyle = 'red';
-            ctx.beginPath();
-            ctx.arc(canvas.width/2, canvas.height/2, 5, 0, Math.PI*2);
-            ctx.fill();
-
-            // Рисуем врагов (квадраты)
-            enemies.forEach(enemy => {
-                const screenX = (enemy.x - player.x) * 20 + canvas.width/2;
-                const screenY = (enemy.y - player.y) * 20 + canvas.height/2;
-                ctx.fillStyle = 'green';
-                ctx.fillRect(screenX - 10, screenY - 10, 20, 20);
-            });
-
-            // Прицел
-            ctx.strokeStyle = 'white';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(canvas.width/2 - 10, canvas.height/2);
-            ctx.lineTo(canvas.width/2 + 10, canvas.height/2);
-            ctx.moveTo(canvas.width/2, canvas.height/2 - 10);
-            ctx.lineTo(canvas.width/2, canvas.height/2 + 10);
-            ctx.stroke();
-        }
-
-        // Перезапуск игры
-        function restartGame() {
-            player = { x: 5, y: 5, angle: 0, health: 100, ammo: 30, reserve: 90 };
-            enemies = [{ x: 15, y: 15, health: 20 }];
-            gameRunning = true;
-            gameLoop();
-        }
-
-        // Запуск игры
-        restartGame();
-    </script>
+// ---------- главный цикл ----------
+function loop(now){
+  if(!G)return;
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  if(G.phase==='play'){
+    const rate=(G.time<=60&&!G.overtime)?2:1;
+    G.p.elixir=Math.min(10,G.p.elixir+dt/2.8*rate);
+    G.e.elixir=Math.min(10,G.e.elixir+dt/2.8*rate);
+    G.units.forEach(u=>{if(u.hp>0)updateUnit(u,dt);});
+    G.towers.forEach(t=>updateTower(t,dt));
+    G.units=G.units.filter(u=>{if(u.hp<=0){u.el.remove();return false;}return true;});
+    G.fx.forEach(f=>{f.t-=dt;if(f.t<=0)f.el.remove();});
+    G.fx=G.fx.filter(f=>f.t>0);
+    G.time-=dt;
+    if(G.time<=0){
+      if(G.p.crowns!==G.e.crowns)endGame(G.p.crowns>G.e.crowns?'bot':'top');
+      else if(!G.overtime){G.overtime=true;G.time=60;}
+      else endGame(null);
+    }
+    aiUpdate(dt);
+  }
+  draw();
+  if(G.phase!=='end'||document.getElementById('game').style.display!=='none')requestAnimationFrame(loop);
+}
+function draw(){
+  if(!G)return;
+  document.getElementById('time').textContent=Math.max(0,Math.floor(G.time/60))+':'+String(Math.max(0,Math.floor(G.time%60))).padStart(2,'0');
+  document.getElementById('crownP').textContent='👑 '+G.p.crowns;
+  document.getElementById('crownE').textContent='👑 '+G.e.crowns;
+  G.p.hand.forEach((id,i)=>{
+    const el=document.getElementById('hand').children[i];
+    if(el)el.classList.toggle('poor',CARD(id).cost>G.p.elixir);
+  });
+  const cells=document.getElementById('elixir').children;
+  for(let i=0;i<10;i++){
+    const fill=clamp(G.p.elixir-i,0,1);
+    cells[i].firstElementChild.style.transform='scaleX('+fill+')';
+  }
+  G.units.forEach(u=>{
+    u.el.style.left=(u.x/W*100)+'%';u.el.style.top=(u.y/H*100)+'%';
+    u.el.querySelector('.hp i').style.width=Math.max(0,u.hp/u.maxhp*100)+'%';
+  });
+  G.towers.forEach(t=>{
+    t.el.style.left=(t.x/W*100)+'%';t.el.style.top=(t.y/H*100)+'%';
+    const bar=t.el.querySelector('.hp')||(()=>{const h=document.createElement('div');h.className='hp';h.innerHTML='<i></i>';t.el.appendChild(h);return h;})();
+    bar.firstElementChild.style.width=Math.max(0,t.hp/t.maxhp*100)+'%';
+  });
+}
+</script>
 </body>
 </html>
